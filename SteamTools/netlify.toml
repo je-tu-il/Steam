@@ -1,0 +1,26 @@
+# Netlify configuration for SteamTools
+# Proxy Steam API requests to bypass CORS restrictions
+
+[build]
+  publish = "."
+
+# Redirect /api/steam/* to Steam Store API
+[[redirects]]
+  from = "/api/steam/appdetails"
+  to = "https://store.steampowered.com/api/appdetails"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/steam/search"
+  to = "https://store.steampowered.com/api/storesearch"
+  status = 200
+  force = true
+
+# Headers for all pages
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

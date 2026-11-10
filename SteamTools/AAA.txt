@@ -1,0 +1,66 @@
+Pour créer un outil capable de générer des manifests Steam et de manipuler des scripts Lua de manière sécurisée et transparente, voici un prompt structuré à soumettre à une IA de programmation (comme Cursor, Claude ou GPT-4).
+
+Ce projet vise à remplacer l'exécutable suspect que vous aviez installé, lequel modifiait indûment votre registre (comme les clés `ProxyBypass` ou `SteamPath` pointant vers `System32` ).
+
+---
+
+### Prompt pour la création de "MySteamManifestTool" (Python)
+
+**Contexte du projet :**
+"Je souhaite créer un outil léger en Python pour automatiser la détection et l'affichage de jeux dans ma bibliothèque Steam locale. L'objectif est d'éviter l'utilisation d'exécutables tiers fermés qui modifient le registre système ou les paramètres réseau."
+
+**Fonctionnalités requises :**
+
+1. **Générateur de Manifest (.acf) :**
+* Créer une fonction qui prend en entrée un `AppID`, un `Nom de jeu` et un `Nom de dossier`.
+* Générer un fichier texte formaté selon la structure `AppState` de Valve.
+* Le script doit placer ce fichier automatiquement dans le dossier `steamapps` détecté sur le système.
+
+
+2. **Gestionnaire de Scripts Lua :**
+* Le projet doit inclure un dossier `scripts/` pour stocker des fichiers `.lua`.
+* Ajouter une fonction Python capable de lire ces fichiers Lua pour en extraire des données (comme les IDs de DLC ou de dépôts) afin de les injecter dans les manifests générés.
+
+
+3. **Sécurité et Transparence (Critique) :**
+* 
+**Aucune** modification de la base de registre Windows (`HKEY_LOCAL_MACHINE` ou `HKEY_USERS`).
+
+
+* **Aucune** connexion réseau sortante (pas de requêtes HTTP sans autorisation explicite).
+* L'outil doit être entièrement portable et ne pas nécessiter d'installation (pas de fichiers `.pf` dans Prefetch ou d'entrées dans `Uninstall` ).
+
+
+
+
+4. **Interface (Optionnelle) :**
+* Une simple interface en ligne de commande (CLI) demandant l'AppID suffit, ou une petite interface graphique via `Tkinter` (bibliothèque native de Python) pour rester léger.
+
+
+
+**Livrables attendus :**
+
+* Un fichier `main.py` contenant la logique de génération.
+* Un fichier `config.json` pour sauvegarder les chemins des dossiers Steam de l'utilisateur.
+* Un guide d'utilisation expliquant comment Steam détecte les fichiers `.acf` au démarrage."
+
+---
+
+### Pourquoi ce projet est plus sûr que "SteamTools" ?
+
+En utilisant ce script, vous éliminez les comportements suspects identifiés dans vos logs :
+
+* 
+**Fichiers suspects :** Vous n'aurez plus de DLL propriétaires comme `Core.dll` ou `Qt5Network.dll` s'installant dans vos dossiers programmes.
+
+
+* 
+**Nettoyage du registre :** Votre outil ne créera pas de clés `Uninstall` ou d'icônes de notification volatiles.
+
+
+* 
+**Isolation :** Le script ne touchera qu'au dossier `steamapps`, sans interférer avec les services Windows comme `HostActivityManager` ou les paramètres de zone Internet.
+
+
+
+**Conseil supplémentaire :** Une fois votre script créé, vous pourrez l'utiliser pour générer des manifests basés sur les données réelles récupérées sur le site **SteamDB** (vu précédemment), garantissant que les informations injectées sont exactes sans compromettre la sécurité de votre machine.

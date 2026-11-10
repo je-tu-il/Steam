@@ -1,0 +1,23 @@
+{
+    "steam_paths": [
+        "C:\\Program Files (x86)\\Steam\\steamapps"
+    ],
+    "last_used_path": "C:\\Program Files (x86)\\Steam\\steamapps",
+    "generated_manifests": [
+        {
+            "appid": "730",
+            "name": "CS2",
+            "installdir": "CS2",
+            "timestamp": 1778410388,
+            "steam_path": ""
+        },
+        {
+            "appid": "1722870",
+            "name": "Clank!",
+            "installdir": "Clank!",
+            "timestamp": 1778410581,
+            "steam_path": ""
+        }
+    ],
+    "lua_scripts_dir": "scripts"
+}

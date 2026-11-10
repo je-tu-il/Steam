@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SteamTools — Manifest & Lua Generator</title>
+  <meta name="description" content="Generateur de manifests Steam .acf et scripts Lua. Entrez un AppID, selectionnez vos DLC, generez et telechargez.">
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">⚙</div>
+    <h1>SteamTools</h1>
+  </div>
+  <div class="header-right">
+    <span class="badge online" id="modeBadge">🌐 WEB</span>
+    <button class="btn btn-secondary btn-sm" id="btnToggleLocal" title="Mode local (serveur Python)">🖥 Local</button>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- ═══ STEP 1: APP ID ═══ -->
+  <section class="search-section" id="searchSection">
+    <div class="search-hero">
+      <h2 class="hero-title">Entrez l'AppID du jeu</h2>
+      <p class="hero-subtitle">Trouvez l'AppID sur <a href="https://steamdb.info/" target="_blank" class="link-accent">SteamDB.info</a> ou dans l'URL du Steam Store</p>
+    </div>
+    <div class="search-container">
+      <div class="search-input-wrapper">
+        <span class="search-icon">🎮</span>
+        <input type="text" id="inputAppId" placeholder="ex: 730, 1245620, 1174180..." autocomplete="off" spellcheck="false" inputmode="numeric">
+        <div class="search-spinner" id="searchSpinner" style="display:none"><div class="spinner"></div></div>
+        <button class="btn btn-primary btn-sm search-btn" id="btnFetch">Charger</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ GAME INFO HERO ═══ -->
+  <section class="game-hero-section" id="gameHeroSection" style="display:none">
+    <div class="game-hero-card">
+      <img id="gameHeroImage" src="" alt="">
+      <div class="game-hero-overlay">
+        <div class="game-hero-info">
+          <h2 id="gameHeroName">-</h2>
+          <div class="game-hero-meta">
+            <span class="meta-badge appid" id="gameHeroAppId">AppID: -</span>
+            <span class="meta-badge dlc" id="gameHeroDlcCount">0 DLC</span>
+            <span class="meta-badge manifest-status" id="manifestHubBadge" style="display:none">📦 ManifestHub</span>
+          </div>
+          <p id="gameHeroDesc" class="game-hero-desc"></p>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btnChangeGame">🔄 Changer</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ MANIFEST HUB STATUS ═══ -->
+  <div class="card hub-card" id="hubCard" style="display:none">
+    <div class="card-title"><div class="icon cyan">📦</div>ManifestHub
+      <span class="count-badge" id="hubStatusBadge">Vérification...</span>
+    </div>
+    <div id="hubContent">
+      <div class="terminal-box" id="terminalBox">
+        <pre id="terminalOutput"></pre>
+      </div>
+    </div>
+    <div id="hubActions" style="display:none" class="gen-actions">
+      <a class="btn btn-success btn-sm" id="btnDownloadHub" href="#" target="_blank">⬇ Télécharger ZIP</a>
+      <button class="btn btn-primary btn-sm local-only-btn" id="btnInstallHub" style="display:none">📂 Installer dans Steam</button>
+    </div>
+    <div id="hubNotFound" style="display:none" class="hub-not-found">
+      <span>⚠️ Non disponible sur ManifestHub — utilise le générateur ci-dessous</span>
+    </div>
+  </div>
+
+  <!-- ═══ DLC SELECTION ═══ -->
+  <div class="card" id="dlcCard" style="display:none">
+    <div class="card-title"><div class="icon orange">🎁</div>DLC disponibles
+      <span class="count-badge" id="dlcCountBadge">0 DLC</span>
+    </div>
+    <div class="dlc-toolbar">
+      <button class="btn btn-secondary btn-sm" id="btnSelectAll">✅ Tout sélectionner</button>
+      <button class="btn btn-secondary btn-sm" id="btnDeselectAll">❌ Tout désélectionner</button>
+      <span class="dlc-selected-count" id="dlcSelectedCount">0 sélectionné(s)</span>
+    </div>
+    <div class="progress-bar" id="dlcProgress" style="display:none"><div class="progress-fill" id="dlcProgressFill" style="width:0"></div></div>
+    <div class="dlc-list" id="dlcList"></div>
+  </div>
+
+  <!-- ═══ GENERATORS (side by side) ═══ -->
+  <section class="generator-section" id="generatorSection" style="display:none">
+    <div class="gen-grid">
+      <!-- Manifest Panel -->
+      <div class="card gen-panel">
+        <div class="card-title"><div class="icon purple">📄</div>Manifest (.acf)</div>
+        <div class="gen-description"><p>Fichier <code>.acf</code> pour que Steam reconnaisse le jeu.</p></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputInstallDir">Dossier d'installation</label>
+            <input type="text" id="inputInstallDir" placeholder="Nom du dossier">
+          </div>
+          <div class="form-group">
+            <label for="inputLanguage">Langue</label>
+            <select id="inputLanguage">
+              <option value="french" selected>Français</option>
+              <option value="english">English</option>
+              <option value="spanish">Español</option>
+              <option value="german">Deutsch</option>
+              <option value="russian">Русский</option>
+              <option value="schinese">简体中文</option>
+            </select>
+          </div>
+        </div>
+        <div class="preview-box" id="manifestPreview"><span class="preview-placeholder">Cliquez "Générer"...</span></div>
+        <div class="gen-actions">
+          <button class="btn btn-primary btn-sm" id="btnGenManifest">⚡ Générer</button>
+          <button class="btn btn-secondary btn-sm" id="btnCopyManifest" disabled>📋</button>
+          <button class="btn btn-secondary btn-sm" id="btnDlManifest" disabled>⬇ .acf</button>
+        </div>
+      </div>
+      <!-- Lua Panel -->
+      <div class="card gen-panel">
+        <div class="card-title"><div class="icon green">📜</div>Script Lua (DLC)</div>
+        <div class="gen-description"><p>Script <code>.lua</code> avec la liste des DLC sélectionnés.</p></div>
+        <div class="preview-box lua-preview" id="luaPreview"><span class="preview-placeholder">Cliquez "Générer"...</span></div>
+        <div class="gen-actions">
+          <button class="btn btn-success btn-sm" id="btnGenLua">⚡ Générer</button>
+          <button class="btn btn-secondary btn-sm" id="btnCopyLua" disabled>📋</button>
+          <button class="btn btn-secondary btn-sm" id="btnDlLua" disabled>⬇ .lua</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div class="card export-card">
+      <div class="card-title"><div class="icon cyan">📦</div>Exporter</div>
+      <div class="export-options">
+        <button class="btn btn-primary" id="btnDownloadZip" disabled>📦 Télécharger en ZIP</button>
+        <div class="local-install-group" id="localInstallGroup" style="display:none">
+          <div class="separator-text">ou</div>
+          <div class="form-group compact">
+            <label>Dossier steamapps</label>
+            <div class="path-selector">
+              <select id="selectSteamPath"><option value="">-- Détection... --</option></select>
+              <button class="btn btn-secondary btn-sm" id="btnRefreshPaths">🔄</button>
+            </div>
+          </div>
+          <button class="btn btn-success" id="btnInstallDirect" disabled>📂 Installer directement</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Extra: Goldberg / CreamAPI -->
+    <details class="card">
+      <summary class="card-title clickable"><div class="icon orange">🔧</div>Goldberg / CreamAPI</summary>
+      <div class="extra-grid">
+        <div class="extra-panel">
+          <h4>🔒 Goldberg DLC.txt</h4>
+          <div class="preview-box small" id="goldbergPreview"><span class="preview-placeholder">Générer...</span></div>
+          <div class="gen-actions">
+            <button class="btn btn-cyan btn-sm" id="btnGenGoldberg">Générer</button>
+            <button class="btn btn-secondary btn-sm" id="btnCopyGoldberg" disabled>📋</button>
+            <button class="btn btn-secondary btn-sm" id="btnDlGoldberg" disabled>⬇</button>
+          </div>
+        </div>
+        <div class="extra-panel">
+          <h4>🔧 CreamAPI .ini</h4>
+          <div class="preview-box small" id="creamPreview"><span class="preview-placeholder">Générer...</span></div>
+          <div class="gen-actions">
+            <button class="btn btn-cyan btn-sm" id="btnGenCream">Générer</button>
+            <button class="btn btn-secondary btn-sm" id="btnCopyCream" disabled>📋</button>
+            <button class="btn btn-secondary btn-sm" id="btnDlCream" disabled>⬇</button>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- How-to -->
+  <section class="card how-to-card">
+    <div class="card-title"><div class="icon purple">📖</div>Comment ça marche</div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <h4>Entrez l'AppID</h4>
+        <p>Trouvez-le sur <a href="https://steamdb.info/" target="_blank" class="link-accent">SteamDB</a> ou dans l'URL Steam Store.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <h4>Sélectionnez les DLC</h4>
+        <p>Choisissez quels DLC inclure dans vos fichiers générés.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <h4>Téléchargez</h4>
+        <p>ZIP complet ou installation directe en mode local.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="app.js?v=4"></script>
+</body>
+</html>
